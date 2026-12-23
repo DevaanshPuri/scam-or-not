@@ -6,7 +6,8 @@
     "test": "node test.mjs",
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:mobile": "node test-mobile.mjs"
   },
   "keywords": [],
   "author": "",

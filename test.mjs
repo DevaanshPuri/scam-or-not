@@ -46,14 +46,14 @@ try {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
-      await click(".feedback .primary");
+      await p.getByRole("button", { name: i === 9 ? "See results" : "Next Round" }).click();
     }
     assert(
       (await p.locator(".results").innerText()).includes(d ? "90%" : "100%"),
     );
     if (d) {
       await click(".mistakes button");
-      await click(".feedback .primary");
+      await p.getByRole("button", { name: "Back to results" }).click();
     }
     await click(".results .primary");
   }

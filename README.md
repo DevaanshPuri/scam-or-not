@@ -45,3 +45,11 @@ In a second terminal:
 ```sh
 npm test
 ```
+
+To run the mobile touch tests in Chromium and WebKit, install Playwright's
+WebKit browser once and then run:
+
+```sh
+npx playwright-core install webkit
+npm run test:mobile
+```

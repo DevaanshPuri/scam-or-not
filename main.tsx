@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ScanEye,
@@ -48,6 +48,7 @@ function beep(freq = 480) {
 }
 function App() {
   const [game, update] = useState<Game | null>(() => read("game", null));
+  const latestGame = useRef(game);
   const [screen, go] = useState("home");
   const [help, show] = useState(false);
   const [sound, mute] = useState(() => read("audio", true));
@@ -62,7 +63,14 @@ function App() {
   const score = g && stats(g);
   const playing = screen === "play";
   const result = playing && !pair;
+  const nextLabel =
+    review !== null
+      ? "Back to results"
+      : index === 9
+        ? "See results"
+        : "Next Round";
   function change(next: Game) {
+    latestGame.current = next;
     update(next);
     save("game", next);
     if (next.answers.length === 10) {
@@ -72,25 +80,57 @@ function App() {
     }
   }
   function choose(id: number) {
-    if (reveal) return;
+    const current = latestGame.current;
+    if (
+      !current ||
+      review !== null ||
+      current.answers[current.round] !== undefined ||
+      (id !== -1 && !current.pairs[current.round]?.includes(id))
+    ) {
+      return;
+    }
     if (sound) beep(bank[id]?.scam ? 880 : 180);
-    change({ ...g, answers: [...g.answers, id] });
+    change({ ...current, answers: [...current.answers, id] });
+  }
+  function advance() {
+    if (review !== null) {
+      if (sound) beep();
+      inspect(null);
+      return;
+    }
+    const current = latestGame.current;
+    if (!current || current.answers[current.round] === undefined) return;
+    if (sound) beep();
+    change({ ...current, round: current.round + 1, seconds: 30 });
   }
   function navigate(to: string) {
     if (sound) beep();
     inspect(null);
     go(to);
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     window.scrollTo(0, 0);
+    // Mobile browsers can restore scroll after replacing a long email with
+    // its annotated version. Recheck once after the new layout is committed.
+    const frame = requestAnimationFrame(() => {
+      if (window.scrollY > 0 || window.scrollX > 0) window.scrollTo(0, 0);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [screen, index, reveal]);
   useEffect(() => {
     if (!playing || !pair || reveal || !g.timed || help) return;
-    const timer = setTimeout(
-      () =>
-        g.seconds <= 1 ? choose(-1) : change({ ...g, seconds: g.seconds - 1 }),
-      1000,
-    );
+    const timer = setTimeout(() => {
+      const current = latestGame.current;
+      if (
+        !current ||
+        current.round !== index ||
+        current.answers[index] !== undefined
+      ) {
+        return;
+      }
+      if (current.seconds <= 1) choose(-1);
+      else change({ ...current, seconds: current.seconds - 1 });
+    }, 1000);
     return () => clearTimeout(timer);
   });
   useEffect(() => {
@@ -139,7 +179,7 @@ function App() {
           </div>
         </div>
       </nav>
-      <main className="wrap" key={screen}>
+      <main className={`wrap screen-${screen}`} key={screen}>
         {screen === "home" && (
           <div className="landing">
             <div className="hero">
@@ -306,7 +346,7 @@ function App() {
                 </p>
               </div>
             ) : (
-              <div className="feedback">
+              <div className="feedback" role="status">
                 <div>
                   <h2 className={bank[answer]?.scam ? "green" : "red"}>
                     {bank[answer]?.scam ? (
@@ -326,33 +366,13 @@ function App() {
                     the numbered clues below.
                   </p>
                 </div>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    if (sound) beep();
-                    if (review !== null) inspect(null);
-                    else change({ ...g, round: index + 1, seconds: 30 });
-                  }}
-                >
-                  {review !== null
-                    ? "Back to results"
-                    : index === 9
-                      ? "See results"
-                      : "Next Round"}
+                <button className="primary desktop-next" onClick={advance}>
+                  {nextLabel}
                   <ArrowRight />
                 </button>
               </div>
             )}
-            {!reveal && (
-              <div className="mobilepick">
-                {pair.map((id, i) => (
-                  <button key={id} onClick={() => choose(id)}>
-                    Choose {i ? "B" : "A"}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="grid md:grid-cols-2 gap-5 pb-12 items-start">
+            <div className="game-mail-grid grid md:grid-cols-2 gap-5 pb-12 items-start">
               {pair.map((id, i) => (
                 <Email
                   key={id}
@@ -398,6 +418,22 @@ function App() {
           </section>
         )}
       </main>
+      {playing && pair && (
+        <div className="mobilepick">
+          {reveal ? (
+            <button className="primary mobile-next" onClick={advance}>
+              {nextLabel}
+              <ArrowRight />
+            </button>
+          ) : (
+            pair.map((id, i) => (
+              <button key={id} onClick={() => choose(id)}>
+                Choose {i ? "B" : "A"}
+              </button>
+            ))
+          )}
+        </div>
+      )}
       {help && (
         <dialog
           ref={(d) => {

@@ -99,6 +99,10 @@ h1 span,
 main {
   animation: show 0.35s ease-out;
 }
+.screen-play {
+  animation: none;
+  overflow-anchor: none;
+}
 @keyframes show {
   from {
     opacity: 0.2;
@@ -601,6 +605,12 @@ dialog h2 {
   }
 }
 @media (max-width: 767px) {
+  main {
+    animation: none;
+  }
+  html {
+    overflow-anchor: none;
+  }
   .wrap {
     width: 91%;
   }
@@ -724,9 +734,11 @@ dialog h2 {
     bottom: 0;
     left: 0;
     width: 100%;
-    z-index: 4;
-    background: #0b0d10ed;
-    padding: 12px 5% calc(12px + env(safe-area-inset-bottom));
+    z-index: 10;
+    background: #0b0d10;
+    border-top: 1px solid var(--line);
+    padding: 12px 5%;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   }
   .mobilepick button {
     flex: 1;
@@ -736,9 +748,27 @@ dialog h2 {
     font-weight: 700;
     border-radius: 10px;
     padding: 12px;
+    min-height: 48px;
+    touch-action: manipulation;
+    transition: background-color 0.18s, color 0.18s;
   }
-  .mobilepick + .grid {
-    padding-bottom: 100px;
+  .mobilepick .mobile-next {
+    background: var(--green);
+    color: #08150f;
+  }
+  .game-mail-grid {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  }
+  .feedback .desktop-next {
+    display: none;
+  }
+  .email {
+    transition: none;
+  }
+  .email.ready:hover,
+  .primary:hover,
+  button:active {
+    transform: none;
   }
   .mailhead svg:not(.address svg) {
     display: none;
