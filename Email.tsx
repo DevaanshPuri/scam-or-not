@@ -36,10 +36,21 @@ export function Email({
         {text} <b>{i + 1}</b>
       </button>
     ) : (
-      text
+      <span>{text}</span>
     );
   return (
     <article
+      translate="no"
+      onClickCapture={(event) => {
+        // All email addresses and URLs are educational examples. Prevent
+        // navigation even if a mobile browser automatically creates a link.
+        if (
+          event.target instanceof Element &&
+          event.target.closest("a")
+        ) {
+          event.preventDefault();
+        }
+      }}
       style={{ "--brand": tone } as React.CSSProperties}
       className={"email " + (reveal ? (m.scam ? "bad" : "good") : "ready")}
     >
@@ -74,7 +85,7 @@ export function Email({
               <div className="address">
                 {mark(0, m.sender)}
                 <br />
-                to me (alex@example.com){" "}
+                to me (<span>alex@example.com</span>){" "}
                 <ChevronDown className="inline" size={13} />
               </div>
             </div>
@@ -102,7 +113,7 @@ export function Email({
               {m.file}
             </div>
           )}
-          <small>{m.brand} · Sent to alex@example.com</small>
+          <small>{m.brand} · Sent to <span>alex@example.com</span></small>
         </section>
       </div>
       {!reveal ? (

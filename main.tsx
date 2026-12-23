@@ -63,6 +63,11 @@ function App() {
   const score = g && stats(g);
   const playing = screen === "play";
   const result = playing && !pair;
+  // Mount a fresh round view after a choice. Browsers may rewrite text nodes
+  // (for example, through page translation) while an email is visible.
+  const screenKey = playing
+    ? `play-${index}-${reveal ? "reveal" : "question"}`
+    : screen;
   const nextLabel =
     review !== null
       ? "Back to results"
@@ -179,7 +184,7 @@ function App() {
           </div>
         </div>
       </nav>
-      <main className={`wrap screen-${screen}`} key={screen}>
+      <main className={`wrap screen-${screen}`} key={screenKey}>
         {screen === "home" && (
           <div className="landing">
             <div className="hero">

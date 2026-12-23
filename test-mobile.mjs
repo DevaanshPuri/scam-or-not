@@ -7,6 +7,28 @@ const engines = [
   { name: "iPhone WebKit", engine: webkit, device: "iPhone 13", options: {} },
 ];
 
+async function simulateBrowserTextRewrite(page) {
+  // Translation and automatic link detection can replace React's text nodes
+  // with wrapper elements. Preserve the text while reproducing that DOM change.
+  await page.evaluate(() => {
+    for (const root of document.querySelectorAll("main.screen-play, .mobilepick")) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (node.textContent.trim()) nodes.push(node);
+      }
+      for (const node of nodes) {
+        const detectedAddress = node.textContent.includes("example.com");
+        const wrapper = document.createElement(detectedAddress ? "a" : "font");
+        if (detectedAddress) wrapper.href = "mailto:alex@example.com";
+        wrapper.textContent = node.textContent;
+        node.parentNode.replaceChild(wrapper, node);
+      }
+    }
+  });
+}
+
 for (const { name, engine, device, options } of engines) {
   const browser = await engine.launch(options);
   try {
@@ -15,13 +37,14 @@ for (const { name, engine, device, options } of engines) {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(url);
     await page.getByRole("button", { name: "Play Game" }).tap();
-    await page.getByRole("button", { name: /Medium/ }).tap();
+    await page.getByRole("button", { name: /Hard/ }).tap();
 
     const actionBar = page.locator(".mobilepick");
     const initialBar = await actionBar.elementHandle();
     for (let round = 0; round < 10; round++) {
       await page.waitForFunction(() => window.scrollY < 2);
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      if (round % 3 !== 0) await simulateBrowserTextRewrite(page);
 
       // Test both answer controls with real touchscreen events.
       if (round % 2) {
@@ -49,6 +72,7 @@ for (const { name, engine, device, options } of engines) {
 
       // Next Round must remain usable even at the bottom of a long explanation.
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      if (round % 3 !== 0) await simulateBrowserTextRewrite(page);
       const next = actionBar.getByRole("button", {
         name: round === 9 ? "See results" : "Next Round",
       });
@@ -59,7 +83,7 @@ for (const { name, engine, device, options } of engines) {
     const saved = await page.evaluate(() => JSON.parse(localStorage["son1-game"]));
     assert.equal(saved.round, 10);
     assert.equal(saved.answers.length, 10);
-    console.log(`${name}: all ten rounds completed using touch, without refreshing.`);
+    console.log(`${name}: all ten rounds completed using touch, including rewritten email text, without refreshing.`);
   } finally {
     await browser.close();
   }

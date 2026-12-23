@@ -436,6 +436,11 @@ dialog p {
   color: #58616c;
   overflow-wrap: anywhere;
 }
+.email a {
+  color: inherit;
+  text-decoration: inherit;
+  pointer-events: none;
+}
 .letter {
   margin: 0 18px 20px;
   padding: 22px 26px;
