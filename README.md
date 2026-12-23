@@ -2,6 +2,8 @@
 
 An interactive cybersecurity awareness game that helps people identify phishing emails and practice safer decisions.
 
+[Play SCAM OR NOT? online](https://devaanshpuri.github.io/scam-or-not/)
+
 Each game contains ten rounds. Choose which of two simulated emails is fraudulent, then explore the annotated warning signs and practical safety advice.
 
 ## Features
